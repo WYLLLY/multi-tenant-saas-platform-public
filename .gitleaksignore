@@ -1,0 +1,4 @@
+# Verified false positive: synthetic invalid password in the proxy-abuse test for
+# random nonexistent example.test users. Not an account/service credential.
+# Exact historical finding only; no rule, path or future finding is excluded.
+833793082e74d901fb8d9578ba2404ea3efa3065:scripts/verify-proxy.mjs:generic-api-key:19

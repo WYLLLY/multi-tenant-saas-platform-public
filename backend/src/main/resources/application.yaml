@@ -1,0 +1,118 @@
+spring:
+  jackson:
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true
+    mapper:
+      allow-coercion-of-scalars: false
+    deserialization:
+      accept-float-as-int: false
+      fail-on-unknown-properties: true
+  servlet:
+    multipart:
+      enabled: false
+  application:
+    name: saas-platform
+    version: ${APP_VERSION:local}
+  datasource:
+    url: ${DATABASE_URL}
+    username: app_web
+    password: ${APP_WEB_PASSWORD}
+    hikari:
+      connection-init-sql: "SET statement_timeout = '10s'; SET lock_timeout = '2s'"
+      maximum-pool-size: 5
+      connection-timeout: 2000
+      validation-timeout: 1000
+  mail:
+    host: ${SMTP_HOST:localhost}
+    port: ${SMTP_PORT:1025}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 10000
+      mail.smtp.writetimeout: 10000
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      mail.smtp.auth: ${SMTP_AUTH:false}
+  session:
+    timeout: 30m
+    jdbc:
+      table-name: identity.spring_session
+      initialize-schema: never
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        cache:
+          use_second_level_cache: false
+          use_query_cache: false
+  flyway:
+    enabled: ${FLYWAY_ENABLED:false}
+    url: ${MIGRATION_DATABASE_URL:${DATABASE_URL}}
+    user: app_migrator
+    password: ${APP_MIGRATOR_PASSWORD:}
+    default-schema: migration
+    create-schemas: false
+    clean-disabled: true
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: never
+      group:
+        liveness:
+          include: livenessState
+        readiness:
+          include: readinessState,db,schema
+server:
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+  max-http-request-header-size: 16KB
+  tomcat:
+    max-http-form-post-size: 64KB
+    max-swallow-size: 64KB
+    connection-timeout: 10s
+    keep-alive-timeout: 15s
+    remoteip:
+      remote-ip-header: X-Forwarded-For
+      protocol-header: X-Forwarded-Proto
+      internal-proxies: ${TRUSTED_PROXY_REGEX:}
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+  servlet:
+    session:
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        secure: true
+        same-site: lax
+logging:
+  structured:
+    format:
+      console: ecs
+
+app:
+  public-origin: ${PUBLIC_ORIGIN:http://localhost:4173}
+  mail:
+    key: ${EMAIL_ENCRYPTION_KEY:}
+    password: ${APP_MAILER_PASSWORD:}
+    from: ${EMAIL_FROM:noreply@example.test}
+    key-id: ${EMAIL_KEY_ID:local-v1}
+    worker-enabled: ${EMAIL_WORKER_ENABLED:true}
+  rate-limit-key: ${AUTH_RATE_LIMIT_KEY:}
+  session:
+    secure: true
+    cookie-name: __Host-SESSION
+
+springdoc:
+  default-produces-media-type: application/json
+  default-consumes-media-type: application/json

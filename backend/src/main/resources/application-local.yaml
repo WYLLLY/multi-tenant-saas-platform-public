@@ -1,0 +1,8 @@
+spring:
+  flyway:
+    enabled: true
+
+app:
+  session:
+    secure: false
+    cookie-name: SAAS_LOCAL_SESSION

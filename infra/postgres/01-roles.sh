@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+: "${APP_WEB_PASSWORD:?required}"
+: "${APP_MIGRATOR_PASSWORD:?required}"
+: "${APP_MAILER_PASSWORD:?required}"
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+  --set=web_password="$APP_WEB_PASSWORD" --set=migrator_password="$APP_MIGRATOR_PASSWORD" \
+  --set=mailer_password="$APP_MAILER_PASSWORD" --set=db_name="$POSTGRES_DB" <<'SQL'
+CREATE ROLE app_web LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'web_password';
+CREATE ROLE app_migrator LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'migrator_password';
+CREATE ROLE app_mailer LOGIN NOINHERIT NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE PASSWORD :'mailer_password';
+REVOKE ALL ON DATABASE :"db_name" FROM PUBLIC;
+GRANT CONNECT ON DATABASE :"db_name" TO app_web, app_migrator, app_mailer;
+GRANT CREATE ON DATABASE :"db_name" TO app_migrator;
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+CREATE SCHEMA migration AUTHORIZATION app_migrator;
+SQL

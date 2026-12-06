@@ -1,0 +1,13 @@
+# HTTP development/test only. Production retains the secure __Host-SESSION cookie.
+services:
+  backend:
+    environment:
+      SPRING_PROFILES_ACTIVE: local
+      SPRING_FLYWAY_ENABLED: 'false'
+      SMTP_HOST: mailpit
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:4173}
+    depends_on:
+      mailpit:
+        condition: service_started
+  mailpit:
+    profiles: [dev]
