@@ -32,14 +32,42 @@ public final class OutboxWorker {
     tx.setTimeout(10);
   }
 
+  /** Each scheduled pass releases expired material without waiting behind an in-flight row. */
+  public void maintain() {
+    tx.executeWithoutResult(
+        status -> {
+          jdbc.update(
+              """
+              with expired as (
+                select id from delivery.email_outbox
+                where state in ('PENDING','PROCESSING')
+                  and (expires_at<=statement_timestamp() or
+                    (attempts>=6 and (state='PENDING' or lease_until<=statement_timestamp())))
+                order by expires_at,id for update skip locked limit 100
+              )
+              update delivery.email_outbox e set
+                state=case when e.expires_at<=statement_timestamp() then 'EXPIRED' else 'FAILED' end,
+                payload=null,nonce=null,key_id=null,lease_id=null,lease_until=null,
+                updated_at=statement_timestamp()
+              from expired where e.id=expired.id
+              """);
+          jdbc.update(
+              """
+              with old as (
+                select id from delivery.email_outbox
+                where state in ('SENT','FAILED','CANCELLED','EXPIRED')
+                  and updated_at<statement_timestamp()-interval '7 days'
+                order by updated_at,id for update skip locked limit 100
+              )
+              delete from delivery.email_outbox e using old where e.id=old.id
+              """);
+        });
+  }
+
   public boolean processOne() {
     Job job =
         tx.execute(
             status -> {
-              jdbc.update(
-                  "update delivery.email_outbox set state=case when expires_at<=clock_timestamp() then 'EXPIRED' else 'FAILED' end,payload=null,nonce=null,key_id=null,lease_id=null,lease_until=null,updated_at=clock_timestamp() where state in ('PENDING','PROCESSING') and (expires_at<=clock_timestamp() or (attempts>=6 and (state='PENDING' or lease_until<=clock_timestamp())))");
-              jdbc.update(
-                  "delete from delivery.email_outbox where state in ('SENT','FAILED','CANCELLED','EXPIRED') and updated_at<clock_timestamp()-interval '7 days'");
               UUID lease = UUID.randomUUID();
               var jobs =
                   jdbc.query(

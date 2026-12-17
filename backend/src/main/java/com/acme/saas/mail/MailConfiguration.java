@@ -54,6 +54,16 @@ public class MailConfiguration {
       }
     }
 
+    @Scheduled(fixedDelayString = "${app.mail.cleanup-ms:10000}")
+    public void maintain() {
+      try {
+        worker.maintain();
+      } catch (org.springframework.dao.DataAccessException failure) {
+        org.slf4j.LoggerFactory.getLogger(DeliveryLoop.class)
+            .warn("email.maintenance database unavailable");
+      }
+    }
+
     public void close() {
       pool.close();
     }

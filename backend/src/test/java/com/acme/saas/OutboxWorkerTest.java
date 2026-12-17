@@ -225,19 +225,58 @@ class OutboxWorkerTest {
   }
 
   @Test
+  void readyMessageIsSentWhileExpiredRowIsLocked() throws Exception {
+    UUID expired = enqueue();
+    admin()
+        .update(
+            "update delivery.email_outbox set created_at=clock_timestamp()-interval '2 hours',expires_at=clock_timestamp()-interval '1 hour' where reference_id=?",
+            expired);
+    enqueue();
+    var sent = new AtomicInteger();
+    try (Connection blocker = admin.getConnection()) {
+      blocker.setAutoCommit(false);
+      try (PreparedStatement query =
+          blocker.prepareStatement(
+              "select id from delivery.email_outbox where reference_id=? for update")) {
+        query.setObject(1, expired);
+        try (ResultSet result = query.executeQuery()) {
+          assertThat(result.next()).isTrue();
+        }
+      }
+      var boundedMailer =
+          new DriverManagerDataSource(
+              PostgresFixture.POSTGRES.getJdbcUrl(), "app_mailer", "disposable-mailer-test-only");
+      var options = new Properties();
+      options.setProperty("options", "-c lock_timeout=250ms");
+      boundedMailer.setConnectionProperties(options);
+      assertThat(
+              new OutboxWorker(
+                      boundedMailer,
+                      messages -> sent.incrementAndGet(),
+                      "22".repeat(32),
+                      "test-v1",
+                      "noreply@example.test")
+                  .processOne())
+          .isTrue();
+      assertThat(sent).hasValue(1);
+      blocker.rollback();
+    }
+  }
+
+  @Test
   void expiredOrPermanentlyRejectedMessagesAreNeverRetried() {
     UUID ref = enqueue();
     admin()
         .update(
             "update delivery.email_outbox set created_at=clock_timestamp()-interval '2 hours',expires_at=clock_timestamp()-interval '1 hour' where reference_id=?",
             ref);
-    assertThat(
-            worker(
-                    messages -> {
-                      throw new AssertionError("must not send expired message");
-                    })
-                .processOne())
-        .isFalse();
+    var maintenanceWorker =
+        worker(
+            messages -> {
+              throw new AssertionError("must not send expired message");
+            });
+    assertThat(maintenanceWorker.processOne()).isFalse();
+    maintenanceWorker.maintain();
     assertThat(
             queue()
                 .queryForObject(

@@ -12,7 +12,7 @@ RUN apk add --no-cache --upgrade \
     --repository https://nginx.org/packages/alpine/v3.24/main \
     musl=1.2.6-r3 musl-utils=1.2.6-r3 brotli-libs=1.2.1-r0 \
     curl=8.23.0-r0 libcurl=8.23.0-r0 libexpat=2.11.0-r0 libxslt=1.1.43-r4 \
-    busybox=1.37.0-r32 busybox-binsh=1.37.0-r32 ssl_client=1.37.0-r32 \
+    busybox=1.37.0-r34 busybox-binsh=1.37.0-r34 ssl_client=1.37.0-r34 \
     nginx=1.30.8-r1 nginx-module-geoip=1.30.8-r1 nginx-module-image-filter=1.30.8-r1 \
     nginx-module-njs=1.30.8.1.0.2-r1 nginx-module-xslt=1.30.8-r1
 COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf

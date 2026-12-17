@@ -105,3 +105,10 @@ The browser's disposable-certificate exception is scoped to E2E_HTTPS; curl sepa
 [Closed recovery](docs/runbooks/recovery.md) uses a separate administrator CLI. Never restore this development volume casually: its data is persistent. Automated restoration tests use an isolated disposable PostgreSQL container. After restore, old credentials/sessions/tokens/emails cannot authorize access; release requires complete newer independently reviewed identity/owner/ACL evidence and catalog integrity. Unknown evidence stays quarantined. Backups require protected encrypted off-host storage and separate keys.
 
 [Architecture/ERD](docs/architecture.md), [RBAC](docs/rbac.md), [threat model](docs/threat-model.md) and runbooks document the delivered controls and their limits. Manual releases use exact reviewed source revisions, immutable image IDs/digests, the dedicated migration step and explicit verification; no registry publication or deployment runs automatically.
+
+Task lists use live offset pagination. Concurrent writes can move an item
+between pages, and each request applies current access rights. Email retention
+runs as a separate limited pass outside the claim transaction. Spring's default
+scheduler runs these callbacks serially, so a slow pass can delay the next poll.
+The public image verifies the exact Ubuntu artifacts whether the snapshot or the
+official archive supplies them.
